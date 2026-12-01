@@ -73,16 +73,10 @@ cp .env.example .env
 
 ```bash
 npm run db:generate
-npm run db:push
 ```
 
-> Supabase 환경에서 `db:push`가 안 될 경우 Supabase SQL 에디터에서 직접 `ALTER TABLE` 실행 후 `db:generate`만 사용합니다.
-
-샘플 데이터:
-
-```bash
-npm run db:seed
-```
+> **`prisma db push`·`prisma migrate`는 쓰지 않습니다.** 운영 DB에만 있는 컬럼(예: Inquiry)이 지워질 수 있습니다.
+> 구조를 바꿀 때는 추가 SQL을 `scripts/sql/YYYYMMDD_내용.sql`로 남겨 DB에 직접 적용하고, `schema.prisma`를 맞춘 뒤 `db:generate`를 실행합니다.
 
 ### 4) 개발 서버 실행
 
@@ -98,25 +92,17 @@ npm run dev
 - `npm run dev` — 개발 서버
 - `npm run build` — 프로덕션 빌드 (`prisma generate` 포함)
 - `npm run start` — 프로덕션 실행
-- `npm run lint` — 린트
+- `npm run lint` / `npm run typecheck` / `npm test` — 린트·타입·테스트 (푸시할 때 GitHub Actions에서도 자동 실행)
 - `npm run validate-env` — 환경 변수 검증
 
 ### 데이터베이스
 - `npm run db:generate` — Prisma Client 생성
-- `npm run db:push` — 스키마 반영
-- `npm run db:migrate:dev` — 개발 마이그레이션
-- `npm run db:migrate:deploy` — 배포 마이그레이션
 - `npm run db:status` — 마이그레이션 상태 확인
 - `npm run db:studio` — Prisma Studio
-- `npm run db:sql -- --sql "<SQL>"` — SQL 직접 실행
-- `npm run db:sql -- --file <path.sql>` — SQL 파일 실행
 
-### 시드/운영
-- `npm run db:seed` — 전체 시드
-- `npm run db:seed:achievements` — 실적 시드
-- `npm run db:seed:clients` — 고객사/상품 시드
-- `npm run db:check` — DB 상태 점검
-- `npm run db:security:check` — Supabase 보안 점검
+### 콘텐츠 운영
+- `npm run upload:card-news` — 카드뉴스 업로드
+- `npm run compress` — 이미지 압축
 
 ## 데이터 모델 요약
 

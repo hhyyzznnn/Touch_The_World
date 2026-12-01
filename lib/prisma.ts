@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { withDbRetry } from "./prisma-retry";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -40,8 +41,15 @@ function getDatabaseUrl(): string {
   return url.toString();
 }
 
-export const prisma =
-  globalForPrisma.prisma ??
-  (globalForPrisma.prisma = new PrismaClient({
-    datasourceUrl: getDatabaseUrl(),
-  }));
+// 연결이 잠깐 끊긴 요청은 다시 시도한다(lib/prisma-retry.ts). 타입은 기존 PrismaClient 그대로 쓴다.
+function createPrisma(): PrismaClient {
+  return new PrismaClient({ datasourceUrl: getDatabaseUrl() }).$extends({
+    query: {
+      $allModels: {
+        $allOperations: ({ operation, args, query }) => withDbRetry(() => query(args), operation),
+      },
+    },
+  }) as unknown as PrismaClient;
+}
+
+export const prisma = globalForPrisma.prisma ?? (globalForPrisma.prisma = createPrisma());

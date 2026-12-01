@@ -18,9 +18,6 @@
     "test": "tsx --test tests/**/*.test.ts",
     "validate-env": "node scripts/validate-env.mjs",
     "prebuild": "npm run validate-env",
-    "db:push": "prisma db push",
-    "db:migrate:dev": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "db:status:debug": "PRISMA_SCHEMA_ENGINE_LOG_LEVEL=debug prisma migrate status",
     "db:pull": "prisma db pull",
@@ -28,7 +25,8 @@
     "db:studio": "prisma studio",
     "compress": "tsx scripts/compress-images.ts",
     "upload:card-news": "tsx scripts/upload-card-news.ts",
-    "migrate:calendar-schema": "tsx scripts/migrate-calendar-schema.ts"
+    "migrate:calendar-schema": "tsx scripts/migrate-calendar-schema.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.1",
@@ -41,7 +39,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.468.0",
-    "next": "^15.1.0",
+    "next": "^15.5.29",
     "next-auth": "^5.0.0-beta.25",
     "openai": "^6.15.0",
     "pretendard": "^1.3.9",
@@ -52,7 +50,7 @@
     "recharts": "^3.6.0",
     "remark-gfm": "^4.0.1",
     "resend": "^6.5.2",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^2.5.4",
     "unpdf": "1.8.1",
     "uploadthing": "^7.3.0",
@@ -65,12 +63,17 @@
     "autoprefixer": "^10.4.20",
     "dotenv": "^17.4.2",
     "eslint": "^9.17.0",
-    "eslint-config-next": "^15.1.0",
+    "eslint-config-next": "^15.5.29",
     "postcss": "^8.4.49",
     "prisma": "^5.20.0",
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "^1.0.7",
     "tsx": "^4.21.0",
     "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }
