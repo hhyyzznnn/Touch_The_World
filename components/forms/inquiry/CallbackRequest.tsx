@@ -6,6 +6,7 @@ import { trackEvent, clarityTag, GA_EVENTS } from "@/lib/gtag";
 import { classifyTouch } from "@/lib/attribution";
 import { readAttribution } from "@/components/tracking/AttributionCapture";
 import { formatPhoneNumber } from "./shared";
+import { normalizeInquiryPhone } from "@/lib/phone";
 
 /**
  * 전화번호만 남기면 담당자가 연락하는 한 칸 문의 (2026-11-27).
@@ -20,7 +21,7 @@ export function CallbackRequest({ context }: { context?: string }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (phone.replace(/\D/g, "").length < 9) {
+    if (!normalizeInquiryPhone(phone)) {
       setError("전화번호를 확인해 주세요.");
       return;
     }
@@ -76,7 +77,7 @@ export function CallbackRequest({ context }: { context?: string }) {
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          placeholder="010-0000-0000"
+          placeholder="휴대폰 또는 학교 전화번호"
           value={phone}
           onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
           className="h-11 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 text-base focus:border-brand-green-primary focus:outline-none focus:ring-2 focus:ring-brand-green-primary/20"

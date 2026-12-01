@@ -93,8 +93,8 @@ export async function saveConsultingLog(data: {
       },
     });
 
-    // 카카오 알림톡 발송 (전화번호가 있는 경우)
-    if (data.contactPhone && data.summary) {
+    // 카카오 알림톡 발송 (휴대폰 번호일 때만 — 학교 대표번호로는 갈 수 없다)
+    if (data.contactPhone && /^01[016789]/.test(data.contactPhone) && data.summary) {
       try {
         const kakaoResult = await sendConsultingCompleteAlimtalk(
           data.contactPhone.replace(/[^0-9]/g, ""), // 하이픈 제거

@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+/** "약 120명"처럼 적어도 숫자만 쓰고, 숫자가 없거나 0이면 비운다 — 인원 때문에 문의가 막히지 않게 */
+export function countOrUndefined(value: unknown): number | undefined {
+  const n = parseInt(String(value ?? "").replace(/[,\s]/g, "").match(/\d+/)?.[0] ?? "", 10);
+  return Number.isSafeInteger(n) && n > 0 && n <= 100_000 ? n : undefined;
+}
+
 export const inquirySchema = z.object({
   // 카테고리 1: 기본 정보
   schoolName: z.string().min(1, "학교명을 입력해주세요"),
@@ -17,14 +23,8 @@ export const inquirySchema = z.object({
   // 카테고리 2: 일정 및 인원
   departureDate: z.string().optional(),
   returnDate: z.string().optional(),
-  participantCount: z
-    .string()
-    .optional()
-    .transform((val) => (val ? parseInt(val, 10) : undefined)),
-  instructorCount: z
-    .string()
-    .optional()
-    .transform((val) => (val ? parseInt(val, 10) : undefined)),
+  participantCount: z.string().optional().transform(countOrUndefined),
+  instructorCount: z.string().optional().transform(countOrUndefined),
   targetGrade: z.string().optional(),
 
   // 카테고리 3: 여행 형태 및 선호도

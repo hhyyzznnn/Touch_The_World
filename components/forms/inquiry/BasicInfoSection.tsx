@@ -75,7 +75,6 @@ export function BasicInfoSection({ mode }: { mode: InquiryMode }) {
                 onMouseDown={() => {
                   setValue("schoolName", s.name, { shouldValidate: true });
                   if (s.level) setValue("schoolLevel", s.level, { shouldValidate: true });
-                  if (s.region) setValue("destination", s.region, { shouldValidate: true });
                   autocomplete.setOpen(false);
                 }}
               >
@@ -129,7 +128,8 @@ export function BasicInfoSection({ mode }: { mode: InquiryMode }) {
           </label>
           <input
             id="phone"
-            inputMode="numeric"
+            type="tel"
+            inputMode="tel"
             autoComplete="tel"
             {...register("phone", {
               onChange: (event) => {
@@ -140,7 +140,7 @@ export function BasicInfoSection({ mode }: { mode: InquiryMode }) {
               },
             })}
             className={inputClass}
-            placeholder="예: 010-1234-5678"
+            placeholder="휴대폰 또는 학교 전화번호"
           />
           {errors.phone && (
             <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>

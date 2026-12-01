@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { formatKnownPhone } from "@/lib/phone";
 import OpenAI from "openai";
 import { saveConsultingLog, sendConsultingSummaryEmail } from "@/lib/chat-actions";
 import { shouldAskForContact, withContactNudge } from "@/lib/chat-contact-nudge";
@@ -22,9 +23,9 @@ const openai = new OpenAI({
 const CHAT_MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-5.4-mini";
 
 const EMAIL_MATCH_REGEX = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE_MATCH_REGEX = /(?:\+?82[-\s]?)?0?1[016789][-\s]?\d{3,4}[-\s]?\d{4}/g;
+const PHONE_MATCH_REGEX = /(?<!\d)(?:(?:\+?82[-\s]?)?0?1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}|0(?:2|[3-6]\d|70)[-\s.)]?\d{3,4}[-\s.]?\d{4})(?!\d)/g;
 const EMAIL_TEST_REGEX = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const PHONE_TEST_REGEX = /(?:\+?82[-\s]?)?0?1[016789][-\s]?\d{3,4}[-\s]?\d{4}/;
+const PHONE_TEST_REGEX = /(?<!\d)(?:(?:\+?82[-\s]?)?0?1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}|0(?:2|[3-6]\d|70)[-\s.)]?\d{3,4}[-\s.]?\d{4})(?!\d)/;
 const CATEGORY_REDISPLAY_REGEX =
   /(?:카테고리|유형|프로그램).*(?:다시|재|보여|목록|선택)|(?:다시|재).*(?:카테고리|유형|목록)|카테고리\s*보여/i;
 
@@ -40,16 +41,7 @@ interface ExtractedContact {
 }
 
 function normalizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const normalized = digits.startsWith("82") ? `0${digits.slice(2)}` : digits;
-
-  if (normalized.length === 11) {
-    return `${normalized.slice(0, 3)}-${normalized.slice(3, 7)}-${normalized.slice(7)}`;
-  }
-  if (normalized.length === 10) {
-    return `${normalized.slice(0, 3)}-${normalized.slice(3, 6)}-${normalized.slice(6)}`;
-  }
-  return phone;
+  return formatKnownPhone(phone) ?? phone;
 }
 
 function extractContactInfo(messages: ChatRequestMessage[]): ExtractedContact {
@@ -283,10 +275,13 @@ async function maybeAutoCaptureLead(params: {
     params.currentUser?.email ||
     undefined;
 
-  if (!contactName || (!contactPhone && !contactEmail)) return;
+  if (!contactPhone && !contactEmail) return;
+  // 대화에서 직접 남긴 연락처는 이름·조건이 없어도 접수한다. 로그인 정보로 채운 연락처는 조건이 있을 때만.
+  const leftContact = Boolean(params.inferredContact.contactPhone || params.inferredContact.contactEmail);
+  if (!leftContact && !contactName) return;
 
   const details = extractFallbackLeadDetails(params.effectiveMessages, params.landingCategory);
-  if (countLeadSignals(details) < 2) return;
+  if (!leftContact && countLeadSignals(details) < 2) return;
 
   const duplicateWhereOr = [
     { convertedToInquiry: true },
@@ -344,7 +339,7 @@ async function maybeAutoCaptureLead(params: {
 
   if (!saveResult.success || !saveResult.id) return;
 
-  void sendConsultingSummaryEmail({
+  await sendConsultingSummaryEmail({
     contactName,
     contactPhone,
     contactEmail,
@@ -358,7 +353,7 @@ async function maybeAutoCaptureLead(params: {
     console.error("상담 요약 이메일 발송 실패(자동 리드 캡처):", error);
   });
 
-  void maybeCreateInquiryFromConsultingLog(saveResult.id).catch((error) => {
+  await maybeCreateInquiryFromConsultingLog(saveResult.id).catch((error) => {
     console.error("문의 자동 전환 실패(자동 리드 캡처):", error);
   });
 }
@@ -583,7 +578,7 @@ export async function POST(request: NextRequest) {
 
         // 이메일 발송 (비동기)
         if (saveResult.success) {
-          void sendConsultingSummaryEmail({
+          after(sendConsultingSummaryEmail({
             contactName,
             contactPhone,
             contactEmail,
@@ -606,7 +601,7 @@ export async function POST(request: NextRequest) {
             canQuoteImmediately: typeof functionArgs.canQuoteImmediately === "boolean" ? functionArgs.canQuoteImmediately : false,
           }).catch((error) => {
             console.error("상담 요약 이메일 발송 실패:", error);
-          });
+          }));
         }
 
         let inquiryConversionResult = null;
@@ -664,7 +659,7 @@ export async function POST(request: NextRequest) {
       })
     );
 
-    void maybeAutoCaptureLead({
+    after(maybeAutoCaptureLead({
       sessionId,
       currentUser,
       effectiveMessages,
@@ -673,7 +668,7 @@ export async function POST(request: NextRequest) {
       assistantContent: responseContent,
     }).catch((error) => {
       console.error("자동 리드 캡처 실패(default):", error);
-    });
+    }));
 
     return NextResponse.json({
       message: {

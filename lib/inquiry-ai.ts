@@ -1,7 +1,9 @@
 import OpenAI from "openai";
 
+const MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini";
+
 const openai = process.env.OPENAI_API_KEY
-  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 15_000, maxRetries: 1 })
   : null;
 
 export async function generateInquirySummary(data: {
@@ -40,7 +42,7 @@ export async function generateInquirySummary(data: {
 
   try {
     const completion = await openai.chat.completions.create({
-      model: process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini",
+      model: MODEL,
       messages: [
         {
           role: "system",
@@ -54,8 +56,8 @@ export async function generateInquirySummary(data: {
           content: fields,
         },
       ],
-      max_tokens: 80,
-      temperature: 0.3,
+      max_completion_tokens: 80,
+      ...(MODEL.startsWith("gpt-4") ? { temperature: 0.3 } : {}),
     });
 
     return completion.choices[0]?.message?.content?.trim() ?? null;

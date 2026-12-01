@@ -10,6 +10,16 @@ export function sanitizeText(input: string): string {
   return input.trim().replace(/\s+/g, " ");
 }
 
+/** 여러 줄 글 정리 — 줄바꿈은 남기고 줄 안의 공백과 빈 줄만 줄인다 */
+export function sanitizeMultiline(input: string): string {
+  return input
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/[^\S\n]+/g, " "))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /**
  * 이메일 형식 검증
  */
@@ -19,28 +29,16 @@ export function isValidEmail(email: string): boolean {
 }
 
 /**
- * 전화번호 형식 검증 (한국)
- */
-export function isValidPhone(phone: string): boolean {
-  // 하이픈 제거 후 검증
-  const cleaned = phone.replace(/[-\s]/g, "");
-  // 010으로 시작하는 11자리 또는 010-XXXX-XXXX 형식
-  const phoneRegex = /^010\d{8}$|^010-\d{4}-\d{4}$/;
-  return phoneRegex.test(cleaned);
-}
-
-/**
- * XSS 패턴 검사
+ * XSS 패턴 검사 — 실행될 수 있는 태그만 막는다.
+ * 예전엔 "on글자=" 모양을 모두 막아 utm_content=, month= 같은 주소를 붙여 넣은 문의가 거절됐다 (2026-12-01).
+ * 화면(React)과 메일(escapeHtml)은 어차피 글자로만 보여 준다.
  */
 export function containsXss(input: string): boolean {
-  const xssPatterns = [
-    /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
-    /<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi,
-    /javascript:/gi,
-    /on\w+\s*=/gi, // onclick, onerror 등
-  ];
-
-  return xssPatterns.some((pattern) => pattern.test(input));
+  return [
+    /<\s*\/?\s*(script|iframe|object|embed)\b/i,
+    /<[^>]*\son\w+\s*=/i, // <img onerror=...>
+    /javascript\s*:/i,
+  ].some((pattern) => pattern.test(input));
 }
 
 /**
@@ -53,6 +51,7 @@ export function validateAndSanitize(
     minLength?: number;
     allowHtml?: boolean;
     required?: boolean;
+    multiline?: boolean;
   } = {}
 ): { valid: boolean; sanitized?: string; error?: string } {
   const {
@@ -60,6 +59,7 @@ export function validateAndSanitize(
     minLength = 0,
     allowHtml = false,
     required = false,
+    multiline = false,
   } = options;
 
   // 필수 검증
@@ -92,7 +92,7 @@ export function validateAndSanitize(
   }
 
   // 정리
-  const sanitized = allowHtml ? input : sanitizeText(input);
+  const sanitized = allowHtml ? input : multiline ? sanitizeMultiline(input) : sanitizeText(input);
 
   return { valid: true, sanitized };
 }

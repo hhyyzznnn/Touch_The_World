@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { checkRateLimit, getClientIP, rateLimitResponse } from "@/lib/rate-limit";
 import { sanitizeAttribution } from "@/lib/attribution";
 import type { Prisma } from "@prisma/client";
-import { validateAndSanitize, isValidEmail, isValidPhone } from "@/lib/security";
+import { validateAndSanitize, isValidEmail } from "@/lib/security";
+import { normalizeInquiryPhone } from "@/lib/phone";
+import { countOrUndefined } from "@/lib/inquiry-schema";
 import { sendInquiryNotificationEmail } from "@/lib/email";
 import { generateInquirySummary } from "@/lib/inquiry-ai";
 import { getCurrentUser } from "@/lib/auth-user";
@@ -15,7 +17,7 @@ const inquirySchema = z.object({
   schoolName: z.string().min(1).max(100),
   contact: z.string().min(1).max(50),
   position: z.string().max(50).optional(),
-  phone: z.string().max(20).optional(),
+  phone: z.string().max(30).optional(),
   email: z.string().email().max(100).optional(),
   schoolAddress: z.string().max(200).optional(),
 
@@ -70,8 +72,16 @@ const inquirySchema = z.object({
 
 function sanitizeOpt(value: unknown, maxLength: number) {
   if (!value || typeof value !== "string") return { valid: true as const, sanitized: null };
-  return validateAndSanitize(value, { maxLength, allowHtml: false });
+  return validateAndSanitize(value, { maxLength, allowHtml: false, multiline: maxLength >= 500 });
 }
+
+const toBool = (v: unknown) => (v === true || v === "true" ? true : v === false || v === "false" ? false : undefined);
+// DB 정수 칸(약 21억)을 넘거나 숫자가 아니면 비워 둔다
+const toBudget = (v: unknown) => {
+  const n = parseInt(String(v ?? "").replace(/[^\d]/g, ""), 10);
+  return Number.isSafeInteger(n) && n >= 0 && n <= 2_147_483_647 ? n : undefined;
+};
+const toText = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
 // 폼에서는 departureDate/returnDate를 "YYYY-MM-DD" 문자열로 보내지만
 // Prisma 스키마에서는 DateTime 컬럼이라, 그대로 넘기면
@@ -84,7 +94,8 @@ function toDateOrNull(value: string | null | undefined): Date | null {
 
 export async function POST(request: NextRequest) {
   const clientIP = getClientIP(request);
-  const rateLimit = await checkRateLimit(`inquiry:${clientIP}`, 3, 60 * 1000);
+  // 학교는 여러 선생님이 같은 IP를 쓰고, 고쳐서 다시 보내는 것도 횟수에 들어가므로 넉넉히 둔다
+  const rateLimit = await checkRateLimit(`inquiry:${clientIP}`, 10, 60 * 1000);
 
   if (!rateLimit.allowed) return rateLimitResponse(rateLimit);
 
@@ -110,17 +121,18 @@ export async function POST(request: NextRequest) {
     const contactV = validateAndSanitize(body.contact || "", { maxLength: 50, minLength: 1, required: true });
     if (!contactV.valid) return NextResponse.json({ error: `담당자명: ${contactV.error}` }, { status: 400 });
 
-    const normalizedPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const rawPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const normalizedPhone = rawPhone ? normalizeInquiryPhone(rawPhone) : "";
     const normalizedEmail = typeof body.email === "string" ? body.email.trim() : "";
 
-    if (!normalizedPhone && !normalizedEmail) {
+    if (!rawPhone && !normalizedEmail) {
       return NextResponse.json({ error: "연락처를 입력해주세요." }, { status: 400 });
     }
     if (normalizedEmail && !isValidEmail(normalizedEmail)) {
       return NextResponse.json({ error: "올바른 이메일 형식이 아닙니다." }, { status: 400 });
     }
-    if (normalizedPhone && !isValidPhone(normalizedPhone)) {
-      return NextResponse.json({ error: "올바른 전화번호 형식이 아닙니다." }, { status: 400 });
+    if (normalizedPhone === null) {
+      return NextResponse.json({ error: "전화번호를 다시 확인해 주세요." }, { status: 400 });
     }
 
     // 선택 필드 검증 (공통 헬퍼 사용)
@@ -169,15 +181,15 @@ export async function POST(request: NextRequest) {
       schoolAddress: s("schoolAddress"),
       departureDate: s("departureDate"),
       returnDate: s("returnDate"),
-      participantCount: body.participantCount ? parseInt(body.participantCount) : undefined,
-      instructorCount: body.instructorCount ? parseInt(body.instructorCount) : undefined,
+      participantCount: countOrUndefined(body.participantCount),
+      instructorCount: countOrUndefined(body.instructorCount),
       targetGrade: s("targetGrade"),
-      destination: body.destination || undefined,
+      destination: toText(body.destination),
       purpose: s("purpose"),
       preferredTransport: s("preferredTransport"),
-      hasInstructor: body.hasInstructor === "true" ? true : body.hasInstructor === "false" ? false : body.hasInstructor,
+      hasInstructor: toBool(body.hasInstructor),
       localTransport: s("localTransport"),
-      accommodation: body.accommodation || undefined,
+      accommodation: toText(body.accommodation),
       accommodationType: s("accommodationType"),
       roomAssignment: s("roomAssignment"),
       mealPreference: s("mealPreference"),
@@ -188,12 +200,12 @@ export async function POST(request: NextRequest) {
       facilityRequirements: s("facilityRequirements"),
       agentService: s("agentService"),
       insurance: s("insurance"),
-      safetyStaff: body.safetyStaff === "true" ? true : body.safetyStaff === "false" ? false : body.safetyStaff,
+      safetyStaff: toBool(body.safetyStaff),
       specialRequests: s("specialRequests"),
       rainPlan: s("rainPlan"),
       message: s("message"),
-      estimatedBudget: body.estimatedBudget ? parseInt(String(body.estimatedBudget).replace(/,/g, "")) : undefined,
-      schoolLevel: body.schoolLevel || undefined,
+      estimatedBudget: toBudget(body.estimatedBudget),
+      schoolLevel: toText(body.schoolLevel),
       expectedDate: s("expectedDate"),
     });
 
@@ -239,68 +251,73 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // AI 요약 (실패해도 문의는 성공)
-    try {
-      const aiSummary = await generateInquirySummary({
-        schoolName: data.schoolName,
-        destination: data.destination,
-        schoolLevel: data.schoolLevel,
-        participantCount: data.participantCount,
-        expectedDate: data.departureDate ?? data.expectedDate,
-        purpose: data.purpose,
-        estimatedBudget: data.estimatedBudget,
-        hasInstructor: data.hasInstructor,
-        preferredTransport: data.preferredTransport,
-        accommodation: data.accommodation,
-        message: data.message,
-        specialRequests: data.specialRequests,
-      });
-      if (aiSummary) {
-        await prisma.inquiry.update({ where: { id: inquiry.id }, data: { aiSummary } });
+    // 저장이 끝났으므로 바로 접수 완료를 알리고, 메일과 AI 요약은 응답 뒤에 처리한다(메일 먼저).
+    // after()는 서버가 응답 뒤에 멈추더라도 끝까지 실행된다.
+    after(async () => {
+      // 이메일 알림 (실패해도 문의는 성공)
+      try {
+        const mail = await sendInquiryNotificationEmail({
+          schoolName: data.schoolName,
+          contact: data.contact,
+          position: data.position,
+          phone: data.phone || null,
+          email: data.email || null,
+          schoolAddress: data.schoolAddress,
+          departureDate: data.departureDate,
+          returnDate: data.returnDate,
+          participantCount: data.participantCount || null,
+          instructorCount: data.instructorCount,
+          targetGrade: data.targetGrade,
+          destination: data.destination,
+          purpose: data.purpose || null,
+          preferredTransport: data.preferredTransport || null,
+          hasInstructor: data.hasInstructor ?? null,
+          localTransport: data.localTransport,
+          accommodation: data.accommodation,
+          accommodationType: data.accommodationType,
+          roomAssignment: data.roomAssignment,
+          mealPreference: data.mealPreference || null,
+          specialDiet: data.specialDiet,
+          requiredSites: data.requiredSites,
+          experiencePrograms: data.experiencePrograms,
+          ownEvents: data.ownEvents,
+          facilityRequirements: data.facilityRequirements,
+          agentService: data.agentService,
+          insurance: data.insurance,
+          safetyStaff: data.safetyStaff ?? null,
+          specialRequests: data.specialRequests || null,
+          rainPlan: data.rainPlan,
+          message: data.message || null,
+          estimatedBudget: data.estimatedBudget || null,
+        });
+        if (!mail.success) console.error("문의 알림 메일 실패 — 관리자 화면에서 확인 필요:", inquiry.id);
+      } catch (error) {
+        console.error("이메일 알림 전송 실패:", error);
       }
-    } catch (error) {
-      console.error("AI 요약 생성 실패:", error);
-    }
 
-    // 이메일 알림 (실패해도 문의는 성공)
-    try {
-      await sendInquiryNotificationEmail({
-        schoolName: data.schoolName,
-        contact: data.contact,
-        position: data.position,
-        phone: data.phone || null,
-        email: data.email || null,
-        schoolAddress: data.schoolAddress,
-        departureDate: data.departureDate,
-        returnDate: data.returnDate,
-        participantCount: data.participantCount || null,
-        instructorCount: data.instructorCount,
-        targetGrade: data.targetGrade,
-        destination: data.destination,
-        purpose: data.purpose || null,
-        preferredTransport: data.preferredTransport || null,
-        hasInstructor: data.hasInstructor ?? null,
-        localTransport: data.localTransport,
-        accommodation: data.accommodation,
-        accommodationType: data.accommodationType,
-        roomAssignment: data.roomAssignment,
-        mealPreference: data.mealPreference || null,
-        specialDiet: data.specialDiet,
-        requiredSites: data.requiredSites,
-        experiencePrograms: data.experiencePrograms,
-        ownEvents: data.ownEvents,
-        facilityRequirements: data.facilityRequirements,
-        agentService: data.agentService,
-        insurance: data.insurance,
-        safetyStaff: data.safetyStaff ?? null,
-        specialRequests: data.specialRequests || null,
-        rainPlan: data.rainPlan,
-        message: data.message || null,
-        estimatedBudget: data.estimatedBudget || null,
-      });
-    } catch (error) {
-      console.error("이메일 알림 전송 실패:", error);
-    }
+      // AI 요약 (실패해도 문의는 성공)
+      try {
+        const aiSummary = await generateInquirySummary({
+          schoolName: data.schoolName,
+          destination: data.destination,
+          schoolLevel: data.schoolLevel,
+          participantCount: data.participantCount,
+          expectedDate: data.departureDate ?? data.expectedDate,
+          purpose: data.purpose,
+          estimatedBudget: data.estimatedBudget,
+          hasInstructor: data.hasInstructor,
+          preferredTransport: data.preferredTransport,
+          accommodation: data.accommodation,
+          message: data.message,
+          specialRequests: data.specialRequests,
+        });
+        if (aiSummary) {
+          await prisma.inquiry.update({ where: { id: inquiry.id }, data: { aiSummary } });
+        }
+      } catch (error) {
+        console.error("AI 요약 생성 실패:", error);
+      }
+    });
 
     return NextResponse.json(
       {

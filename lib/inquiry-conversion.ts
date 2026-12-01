@@ -8,9 +8,7 @@ const INQUIRY_MESSAGE_MAX_LENGTH = 2000;
 type ConversionReason =
   | "not_found"
   | "already_converted"
-  | "insufficient_name"
   | "insufficient_contact"
-  | "insufficient_context"
   | "duplicate_session"
   | "duplicate_recent_contact"
   | "create_failed";
@@ -153,28 +151,17 @@ export async function maybeCreateInquiryFromConsultingLog(
       return { success: true, created: false, reason: "already_converted" };
     }
 
-    const contactName = hasText(log.contactName) ? log.contactName.trim() : "";
+    // 연락처를 남겼다면 이름·조건이 빠져도 문의로 남긴다 — 예전엔 이름이 없거나 조건이 2개 미만이면
+    // 연락처를 받고도 문의 목록에 나타나지 않았다 (2026-12-01).
+    const contactName = hasText(log.contactName) ? log.contactName.trim() : "(미입력)";
     const contactPhone = normalizePhone(log.contactPhone);
     const contactEmail = normalizeEmail(log.contactEmail);
-
-    if (!contactName) {
-      return { success: true, created: false, reason: "insufficient_name" };
-    }
 
     if (!contactPhone && !contactEmail) {
       return { success: true, created: false, reason: "insufficient_contact" };
     }
 
     const signalCount = countQualificationSignals(log);
-    if (signalCount < 2) {
-      return {
-        success: true,
-        created: false,
-        reason: "insufficient_context",
-        signalCount,
-      };
-    }
-
     const existingBySession = await prisma.inquiry.findUnique({
       where: { sourceSessionId: log.sessionId },
       select: { id: true },

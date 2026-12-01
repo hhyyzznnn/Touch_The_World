@@ -171,10 +171,10 @@ export async function sendInquiryNotificationEmail(
 
     const resend = new Resend(process.env.RESEND_API_KEY);
 
-    const { data, error } = await resend.emails.send({
+    const mail = {
       from: process.env.RESEND_FROM_EMAIL || DEFAULT_FROM_EMAIL,
       to: recipients,
-      subject: `[터치더월드] 새로운 문의가 접수되었습니다 - ${inquiryData.schoolName}`,
+      subject: `[터치더월드] 새로운 문의가 접수되었습니다 - ${inquiryData.schoolName.replace(/[\r\n]+/g, " ")}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto;">
           <h2 style="color: #2E6D45;">새로운 문의가 접수되었습니다</h2>
@@ -233,7 +233,7 @@ export async function sendInquiryNotificationEmail(
                   ${visibleRows.map(([label, value]) => `
                     <tr>
                       <td style="padding: 5px 0; font-weight: bold; color: #333; width: 140px; vertical-align: top;">${label}:</td>
-                      <td style="padding: 5px 0; color: #666; white-space: pre-wrap;">${value}</td>
+                      <td style="padding: 5px 0; color: #666; white-space: pre-wrap;">${escapeHtml(String(value))}</td>
                     </tr>
                   `).join("")}
                 </table>
@@ -250,37 +250,25 @@ export async function sendInquiryNotificationEmail(
           </p>
         </div>
       `,
-    });
+    };
+
+    // 일시 오류로 문의 알림을 놓치지 않도록 한 번 더 보낸다
+    let { data, error } = await resend.emails.send(mail);
+    if (error) {
+      console.error("문의 알림 메일 1차 실패, 다시 시도:", error);
+      await new Promise((r) => setTimeout(r, 2000));
+      ({ data, error } = await resend.emails.send(mail));
+    }
 
     if (error) {
-      console.error("이메일 발송 오류:", error);
-      console.log("=".repeat(60));
-      console.log("📧 문의 알림 이메일 (개발 모드)");
-      console.log("=".repeat(60));
-      console.log(`받는 사람: ${recipients.join(", ")}`);
-      console.log(`학교명: ${inquiryData.schoolName}`);
-      console.log(`담당자: ${inquiryData.contact}`);
-      console.log(`전화번호: ${inquiryData.phone || "(미입력)"}`);
-      console.log(`이메일: ${inquiryData.email || "(미입력)"}`);
-      console.log(`문의 내용: ${inquiryData.message || "(없음)"}`);
-      console.log("=".repeat(60));
-      return { success: true };
+      console.error("문의 알림 메일 발송 오류:", error);
+      return { success: false };
     }
 
     return { success: true, data };
   } catch (error) {
-    console.error("이메일 발송 오류:", error);
-    console.log("=".repeat(60));
-    console.log("📧 문의 알림 이메일 (개발 모드)");
-    console.log("=".repeat(60));
-    console.log(`받는 사람: ${recipients.join(", ")}`);
-    console.log(`학교명: ${inquiryData.schoolName}`);
-    console.log(`담당자: ${inquiryData.contact}`);
-    console.log(`전화번호: ${inquiryData.phone || "(미입력)"}`);
-    console.log(`이메일: ${inquiryData.email || "(미입력)"}`);
-    console.log(`문의 내용: ${inquiryData.message || "(없음)"}`);
-    console.log("=".repeat(60));
-    return { success: true };
+    console.error("문의 알림 메일 발송 오류:", error);
+    return { success: false };
   }
 }
 
