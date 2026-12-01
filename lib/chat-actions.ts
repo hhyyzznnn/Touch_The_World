@@ -4,7 +4,7 @@ import { prisma } from "./prisma";
 import { Resend } from "resend";
 import { sendConsultingCompleteAlimtalk } from "./kakao-alimtalk";
 import { getAdminRecipients } from "./email";
-import { canNotifyCustomer, LEAD_NOTIFY_PER_IP, LEAD_NOTIFY_WINDOW_MS } from "./lead-notify";
+import { canNotifyCustomer, LEAD_NOTIFY_DAILY_CAP, LEAD_NOTIFY_PER_IP, LEAD_NOTIFY_WINDOW_MS } from "./lead-notify";
 import { checkRateLimit } from "./rate-limit";
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -46,28 +46,42 @@ function formatBudget(value?: number): string {
   return `${value.toLocaleString("ko-KR")}원`;
 }
 
-async function mayNotifyCustomer(
+// 알림톡 발송 자리 예약을 한 번에 하나씩만 처리하기 위한 DB 잠금 번호 (임의의 고정값)
+const NOTIFY_LOCK_KEY = 20261201;
+
+/**
+ * 고객 알림톡을 보내도 되는지 확인하고 발송 자리를 먼저 차지한다.
+ * 확인과 예약(kakaoSentAt) 사이에 다른 요청이 끼어들지 못하게 잠그고,
+ * 발송이 실패해도 실제로 갔을 수 있으므로 자리를 돌려주지 않는다.
+ */
+async function reserveCustomerNotice(
   logId: string,
   data: { contactName?: string; contactPhone?: string; summary?: string; notify?: { typedPhone?: string; clientIP: string } },
 ): Promise<boolean> {
-  const since = new Date(Date.now() - LEAD_NOTIFY_WINDOW_MS);
-  const [samePhoneRecent, sentRecent] = await Promise.all([
-    prisma.consultingLog.count({ where: { contactPhone: data.contactPhone, id: { not: logId }, createdAt: { gte: since } } }),
-    prisma.consultingLog.count({ where: { kakaoSent: true, kakaoSentAt: { gte: since } } }),
-  ]);
   const check = {
     explicitRequest: Boolean(data.notify),
     contactName: data.contactName,
     contactPhone: data.contactPhone,
     summary: data.summary,
     typedPhone: data.notify?.typedPhone,
-    samePhoneRecent,
-    sentRecent,
   };
   if (!canNotifyCustomer({ ...check, ipAllowed: true })) return false;
-  // 다른 조건을 통과했을 때만 IP 횟수를 쓴다
   const ip = await checkRateLimit(`lead-notify:${data.notify?.clientIP ?? "unknown"}`, LEAD_NOTIFY_PER_IP, LEAD_NOTIFY_WINDOW_MS);
-  return ip.allowed;
+  if (!ip.allowed) return false;
+
+  const now = new Date();
+  const since = new Date(now.getTime() - LEAD_NOTIFY_WINDOW_MS);
+  // 잠근 뒤의 조건부 갱신 한 번으로 확인과 예약을 끝낸다. 갱신된 행이 없으면 보내지 않는다.
+  const [, reserved] = await prisma.$transaction([
+    prisma.$executeRaw`SELECT pg_advisory_xact_lock(${NOTIFY_LOCK_KEY}::bigint)`,
+    prisma.$executeRaw`
+      UPDATE "ConsultingLog" SET "kakaoSentAt" = ${now}
+      WHERE "id" = ${logId}
+        AND NOT EXISTS (SELECT 1 FROM "ConsultingLog"
+          WHERE "contactPhone" = ${data.contactPhone} AND "id" <> ${logId} AND "createdAt" >= ${since})
+        AND (SELECT count(*) FROM "ConsultingLog" WHERE "kakaoSentAt" >= ${since}) < ${LEAD_NOTIFY_DAILY_CAP}`,
+  ]);
+  return reserved === 1;
 }
 
 /**
@@ -122,8 +136,9 @@ export async function saveConsultingLog(data: {
     });
 
     // 고객 알림톡 — 남의 번호로 보내는 데 쓰이지 않도록 lib/lead-notify.ts 조건을 모두 통과할 때만
-    if (data.notify && data.contactPhone && data.summary && (await mayNotifyCustomer(log.id, data))) {
+    if (data.notify && data.contactPhone && data.summary) {
       try {
+        if (!(await reserveCustomerNotice(log.id, data))) return { success: true, id: log.id };
         const kakaoResult = await sendConsultingCompleteAlimtalk(
           data.contactPhone.replace(/[^0-9]/g, ""), // 하이픈 제거
           data.category || "미선택",
@@ -133,7 +148,7 @@ export async function saveConsultingLog(data: {
         if (kakaoResult.success) {
           await prisma.consultingLog.update({
             where: { id: log.id },
-            data: { kakaoSent: true, kakaoSentAt: new Date() },
+            data: { kakaoSent: true },
           });
         } else {
           console.warn("카카오 알림톡 발송 실패 (무시):", kakaoResult.error);

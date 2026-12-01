@@ -164,15 +164,10 @@ export function rateLimitResponse(
 }
 
 /**
- * IP 주소 추출 (프록시 환경 고려)
+ * IP 주소 추출. Vercel이 x-forwarded-for를 실제 접속 IP로 덮어쓰므로 그 값만 믿는다.
+ * cf-connecting-ip는 Cloudflare를 쓰지 않는 지금은 누구나 지어낼 수 있어 읽지 않는다 (2026-12-01).
  */
 export function getClientIP(request: Request): string {
-  const cfConnectingIP = request.headers.get("cf-connecting-ip");
-  if (cfConnectingIP) {
-    return cfConnectingIP.trim();
-  }
-
-  // X-Forwarded-For 헤더 확인 (Vercel, Cloudflare 등)
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     return forwarded.split(",")[0].trim();
