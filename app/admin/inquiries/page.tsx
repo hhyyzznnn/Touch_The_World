@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { kstDayEnd, kstDayStart } from "@/lib/kst";
 import { Prisma } from "@prisma/client";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -76,12 +77,8 @@ function buildWhere(
 
   if (dateFrom || dateTo) {
     const createdAt: Prisma.DateTimeFilter = {};
-    if (dateFrom) createdAt.gte = new Date(dateFrom);
-    if (dateTo) {
-      const end = new Date(dateTo);
-      end.setHours(23, 59, 59, 999);
-      createdAt.lte = end;
-    }
+    if (dateFrom) createdAt.gte = kstDayStart(dateFrom);
+    if (dateTo) createdAt.lte = kstDayEnd(dateTo);
     conditions.push({ createdAt });
   }
 

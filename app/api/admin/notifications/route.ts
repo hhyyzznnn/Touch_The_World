@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { kstDayEnd, kstDayStart } from "@/lib/kst";
 import { isAdmin, getAdminUser } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
@@ -62,10 +63,8 @@ export async function GET(request: NextRequest) {
     });
 
     // 임박한 행사 (오늘 ~ 3일 이내 출발, D-day 알림)
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const threeDaysLater = new Date(todayStart.getTime() + 3 * 24 * 60 * 60 * 1000);
-    threeDaysLater.setHours(23, 59, 59, 999);
+    const todayStart = kstDayStart();
+    const threeDaysLater = new Date(kstDayEnd().getTime() + 3 * 24 * 60 * 60 * 1000);
 
     const upcomingEvents = await prisma.event.findMany({
       where: {

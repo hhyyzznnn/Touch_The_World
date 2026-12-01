@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { kstDayStart } from "@/lib/kst";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { ExternalLink, Bell, CheckCircle, Clock } from "lucide-react";
@@ -9,7 +10,7 @@ async function getG2BStats() {
     prisma.g2BNotice.count({ where: { status: "notified" } }),
     prisma.g2BNotice.count({
       where: {
-        createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+        createdAt: { gte: kstDayStart() },
       },
     }),
   ]);

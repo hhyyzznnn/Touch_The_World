@@ -1,4 +1,5 @@
 import { classifyTouch, sanitizeAttribution, type Channel } from "./attribution";
+import { kstDate, shiftMonthKey } from "./kst";
 import { MANUAL_RECORD_SOURCES, sourceLabel } from "./inquiry-source";
 
 const isDirect = (s: string) => (MANUAL_RECORD_SOURCES as readonly string[]).includes(s);
@@ -20,8 +21,7 @@ export interface Count {
   count: number;
 }
 
-const KST = "Asia/Seoul";
-const monthKey = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: KST }).slice(0, 7);
+const monthKey = (d: Date) => kstDate(d).slice(0, 7);
 
 function tally(values: (string | null | undefined)[], emptyLabel = "미입력"): Count[] {
   const map = new Map<string, number>();
@@ -34,13 +34,7 @@ function tally(values: (string | null | undefined)[], emptyLabel = "미입력"):
 
 /** 최근 months개월(이번 달 포함), 문의가 없는 달도 0으로 채운다. */
 export function monthlyCounts(rows: InquiryStatRow[], months: number, now = new Date()) {
-  const keys: string[] = [];
-  const cursor = new Date(now.toLocaleDateString("sv-SE", { timeZone: KST }).slice(0, 7) + "-01T00:00:00+09:00");
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(cursor);
-    d.setMonth(d.getMonth() - i);
-    keys.push(monthKey(d));
-  }
+  const keys = Array.from({ length: months }, (_, i) => shiftMonthKey(monthKey(now), i - (months - 1)));
   return keys.map((month) => {
     const inMonth = rows.filter((r) => monthKey(r.createdAt) === month);
     return {

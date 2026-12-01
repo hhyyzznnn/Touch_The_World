@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Activity, BookOpen, Inbox, Mail, Megaphone, Plus } from "lucide-react";
 import { GlobalSearchBar } from "@/components/GlobalSearchBar";
 import { getCurrentUser } from "@/lib/auth-user";
+import { kstMonthStart } from "@/lib/kst";
 
 // 2026-11-21 정리: 진행 중 프로그램·이번 주 예정 행사·금월 진행 내역·통계 차트·해외/국내 비율·캘린더는
 // 쓰인 기록이 없어(진행 내역은 모두 완료 상태, 캘린더 일정 0건) 빼고, 실제로 쓰는 문의·카드뉴스 위주로 둔다.
 async function getStats() {
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthStart = kstMonthStart();
   const [programs, pendingInquiries, monthInquiries] = await Promise.all([
     prisma.companyNews.count({ where: { type: "PROGRAM_CARD_NEWS" } }).catch(() => 0),
     prisma.inquiry.count({ where: { status: "pending", archivedAt: null } }).catch(() => 0),
