@@ -551,6 +551,7 @@ export async function POST(request: NextRequest) {
           contactName,
           contactPhone,
           contactEmail,
+          notify: { typedPhone: inferredContact.contactPhone, clientIP },
           category: typeof functionArgs.category === "string" ? functionArgs.category : undefined,
           participantCount: typeof functionArgs.participantCount === "number" ? functionArgs.participantCount : undefined,
           region: typeof functionArgs.region === "string" ? functionArgs.region : undefined,

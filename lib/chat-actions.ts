@@ -4,6 +4,8 @@ import { prisma } from "./prisma";
 import { Resend } from "resend";
 import { sendConsultingCompleteAlimtalk } from "./kakao-alimtalk";
 import { getAdminRecipients } from "./email";
+import { canNotifyCustomer, LEAD_NOTIFY_PER_IP, LEAD_NOTIFY_WINDOW_MS } from "./lead-notify";
+import { checkRateLimit } from "./rate-limit";
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -44,6 +46,30 @@ function formatBudget(value?: number): string {
   return `${value.toLocaleString("ko-KR")}원`;
 }
 
+async function mayNotifyCustomer(
+  logId: string,
+  data: { contactName?: string; contactPhone?: string; summary?: string; notify?: { typedPhone?: string; clientIP: string } },
+): Promise<boolean> {
+  const since = new Date(Date.now() - LEAD_NOTIFY_WINDOW_MS);
+  const [samePhoneRecent, sentRecent] = await Promise.all([
+    prisma.consultingLog.count({ where: { contactPhone: data.contactPhone, id: { not: logId }, createdAt: { gte: since } } }),
+    prisma.consultingLog.count({ where: { kakaoSent: true, kakaoSentAt: { gte: since } } }),
+  ]);
+  const check = {
+    explicitRequest: Boolean(data.notify),
+    contactName: data.contactName,
+    contactPhone: data.contactPhone,
+    summary: data.summary,
+    typedPhone: data.notify?.typedPhone,
+    samePhoneRecent,
+    sentRecent,
+  };
+  if (!canNotifyCustomer({ ...check, ipAllowed: true })) return false;
+  // 다른 조건을 통과했을 때만 IP 횟수를 쓴다
+  const ip = await checkRateLimit(`lead-notify:${data.notify?.clientIP ?? "unknown"}`, LEAD_NOTIFY_PER_IP, LEAD_NOTIFY_WINDOW_MS);
+  return ip.allowed;
+}
+
 /**
  * 상담 로그 저장
  */
@@ -67,6 +93,8 @@ export async function saveConsultingLog(data: {
   canQuoteImmediately?: boolean;
   conversation: Array<{ role: string; content: string; timestamp: string }>;
   summary?: string;
+  /** 고객 알림톡 조건 — 없으면(자동으로 뽑은 연락처) 보내지 않는다 (lib/lead-notify.ts) */
+  notify?: { typedPhone?: string; clientIP: string };
 }) {
   try {
     const log = await prisma.consultingLog.create({
@@ -93,8 +121,8 @@ export async function saveConsultingLog(data: {
       },
     });
 
-    // 카카오 알림톡 발송 (휴대폰 번호일 때만 — 학교 대표번호로는 갈 수 없다)
-    if (data.contactPhone && /^01[016789]/.test(data.contactPhone) && data.summary) {
+    // 고객 알림톡 — 남의 번호로 보내는 데 쓰이지 않도록 lib/lead-notify.ts 조건을 모두 통과할 때만
+    if (data.notify && data.contactPhone && data.summary && (await mayNotifyCustomer(log.id, data))) {
       try {
         const kakaoResult = await sendConsultingCompleteAlimtalk(
           data.contactPhone.replace(/[^0-9]/g, ""), // 하이픈 제거
