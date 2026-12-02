@@ -236,6 +236,7 @@ export default async function ProgramDetailPage({
     description: program.summary || `터치더월드의 ${getCategoryDisplayName(program.category)} 프로그램`,
     provider: {
       "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
       name: "터치더월드",
       url: siteUrl,
     },

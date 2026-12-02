@@ -183,6 +183,7 @@ export default async function EventDetailPage({
     },
     organizer: {
       "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
       name: "터치더월드",
       url: siteUrl,
     },

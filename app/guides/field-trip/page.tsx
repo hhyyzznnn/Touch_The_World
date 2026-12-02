@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { BRAND_KEYWORDS, mergeKeywords } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site-url";
 
 /**
  * 현장체험학습 준비 기준 정리 — 교사들이 "현장체험학습 운영 지침", "수학여행 안전요원 기준" 등으로 찾는 내용을
@@ -238,8 +239,8 @@ const articleJsonLd = {
   headline: "2027 현장체험학습·수학여행 준비 기준 정리",
   description: "지역별 안전요원 배치 기준, 교육청·지자체 지원 제도, 업체 계약, 전세버스, 교원 면책 규정을 공개 자료 출처와 함께 정리",
   dateModified: "2026-11-14",
-  author: { "@type": "Organization", name: "터치더월드" },
-  publisher: { "@type": "Organization", name: "터치더월드" },
+  author: { "@type": "Organization", "@id": `${getSiteUrl()}/#organization`, name: "터치더월드" },
+  publisher: { "@type": "Organization", "@id": `${getSiteUrl()}/#organization`, name: "터치더월드" },
   inLanguage: "ko-KR",
 };
 

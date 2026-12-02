@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { BRAND_KEYWORDS, mergeKeywords } from "@/lib/seo";
 import { getCostReport } from "@/lib/trip-cost-data";
 import { TRIP_DESTINATIONS, TRIP_LENGTHS, manwon, type CostRange } from "@/lib/trip-cost";
+import { getSiteUrl } from "@/lib/site-url";
 
 /**
  * 수학여행·체험학습 1인당 비용 가이드 (2026-11-27) — 나라장터에 올라온 학교 입찰 공고의 1인당 금액을
@@ -76,8 +77,8 @@ export default async function TripCostGuidePage() {
       headline: TITLE,
       description: `학교 입찰 공고 ${table.sampleSize}건의 1인당 금액을 목적지·기간별로 정리`,
       dateModified: to ?? undefined,
-      author: { "@type": "Organization", name: "터치더월드" },
-      publisher: { "@type": "Organization", name: "터치더월드" },
+      author: { "@type": "Organization", "@id": `${getSiteUrl()}/#organization`, name: "터치더월드" },
+      publisher: { "@type": "Organization", "@id": `${getSiteUrl()}/#organization`, name: "터치더월드" },
       inLanguage: "ko-KR",
     },
     {

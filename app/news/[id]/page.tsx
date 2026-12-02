@@ -219,6 +219,7 @@ export default async function NewsDetailPage({
           url: pageUrl,
           publisher: {
             "@type": "Organization",
+            "@id": `${siteUrl}/#organization`,
             name: "터치더월드",
             url: siteUrl,
           },
@@ -245,6 +246,7 @@ export default async function NewsDetailPage({
           url: pageUrl,
           publisher: {
             "@type": "Organization",
+            "@id": `${siteUrl}/#organization`,
             name: "터치더월드",
             url: siteUrl,
           },

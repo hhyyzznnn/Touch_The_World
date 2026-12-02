@@ -121,37 +121,24 @@ export default function RootLayout({
               "(function(){var k='ttw_css_reload';function ok(){try{return getComputedStyle(document.documentElement).getPropertyValue('--background').trim()!==''}catch(_){return true}}function reload(){try{var l=+sessionStorage.getItem(k)||0;if(Date.now()-l<30000)return;sessionStorage.setItem(k,String(Date.now()))}catch(_){}location.reload()}function check(){if(!ok())reload()}check();addEventListener('DOMContentLoaded',check);addEventListener('pageshow',function(e){if(e.persisted)check()});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='LINK'&&t.rel==='stylesheet')reload()},true)})();",
           }}
         />
-        {/* 네이버 검색 최적화를 위한 구조화된 데이터 */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "Touch The World",
-              alternateName: "터치더월드",
-              url: siteUrl,
-              logo: `${siteUrl}/ttw_logo.png`,
-              description: SEO_DESCRIPTION,
-              foundingDate: "1996",
-              address: {
-                "@type": "PostalAddress",
-                addressCountry: "KR",
-              },
-              sameAs: socialLinks,
-            }),
-          }}
-        />
+        {/* 검색엔진·AI 검색·AI 비서가 읽는 회사 정보. 예전엔 Organization과 TravelAgency를 따로 둬서 같은 회사가
+            두 곳으로 읽혔다 — TravelAgency가 Organization의 한 종류라 하나로 합치고 @id로 다른 페이지에서 가리킨다.
+            문의 창구(contactPoint)·영업시간은 AI 비서가 대신 전화·문의할 때 쓰는 정보 (2026-12-02). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "TravelAgency",
+              "@id": `${siteUrl}/#organization`,
               name: "Touch The World",
               alternateName: "터치더월드",
+              legalName: COMPANY_INFO.name,
+              taxID: COMPANY_INFO.registrationNumber,
               url: siteUrl,
+              logo: `${siteUrl}/ttw_logo.png`,
               image: `${siteUrl}/ttw_logo.png`,
+              description: SEO_DESCRIPTION,
               telephone: COMPANY_INFO.phone,
               email: COMPANY_INFO.email,
               address: {
@@ -161,6 +148,28 @@ export default function RootLayout({
                 addressRegion: "서울특별시",
                 postalCode: "06235",
                 addressCountry: "KR",
+              },
+              openingHoursSpecification: {
+                "@type": "OpeningHoursSpecification",
+                dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+                opens: "09:00",
+                closes: "18:00",
+              },
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer service",
+                name: "교육여행 견적·상담",
+                telephone: COMPANY_INFO.phone,
+                email: COMPANY_INFO.email,
+                url: `${siteUrl}/inquiry`,
+                areaServed: "KR",
+                availableLanguage: ["Korean"],
+                hoursAvailable: {
+                  "@type": "OpeningHoursSpecification",
+                  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+                  opens: "09:00",
+                  closes: "18:00",
+                },
               },
               areaServed: "KR",
               foundingDate: "1996",
@@ -175,6 +184,8 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "WebSite",
+              "@id": `${siteUrl}/#website`,
+              publisher: { "@id": `${siteUrl}/#organization` },
               name: "Touch The World",
               alternateName: "터치더월드",
               url: siteUrl,

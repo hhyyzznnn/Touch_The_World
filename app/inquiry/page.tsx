@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { InquiryForm } from "@/components/forms/InquiryForm";
 import { getKakaoChannelUrl } from "@/lib/contact";
 import { getCostTable } from "@/lib/trip-cost-data";
+import { getSiteUrl } from "@/lib/site-url";
 
 type InquirySearchParams = {
   type?: string;
@@ -51,5 +52,24 @@ export default async function InquiryPage({
     ? { programRef, destination, schoolLevel, purpose }
     : undefined;
   const costTable = await getCostTable().catch(() => null);
-  return <InquiryForm initialMode={initialMode} presets={presets} kakaoUrl={getKakaoChannelUrl()} costTable={costTable} />;
+  const siteUrl = getSiteUrl();
+  // 검색엔진·AI 비서가 "여기가 견적 문의 창구"임을 알도록 — 회사 정보는 layout.tsx의 #organization을 가리킨다
+  const contactPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    "@id": `${siteUrl}/inquiry`,
+    url: `${siteUrl}/inquiry`,
+    name: "교육여행 견적·상담 문의",
+    description: "학교명·담당 선생님 성함·연락처를 남기면 담당자가 1영업일 안에 맞춤 일정과 견적을 무료로 보내 드립니다.",
+    inLanguage: "ko-KR",
+    isPartOf: { "@id": `${siteUrl}/#website` },
+    about: { "@id": `${siteUrl}/#organization` },
+    mainEntity: { "@id": `${siteUrl}/#organization` },
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageJsonLd) }} />
+      <InquiryForm initialMode={initialMode} presets={presets} kakaoUrl={getKakaoChannelUrl()} costTable={costTable} />
+    </>
+  );
 }
