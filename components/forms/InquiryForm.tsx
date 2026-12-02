@@ -236,7 +236,7 @@ export function InquiryForm({
                   접수번호: {submitResult.inquiryNumber}
                 </p>
                 <p className="mt-1 text-gray-600">
-                  {submitResult.expectedReply || "영업일 기준 24시간 내 1차 회신 예정"}
+                  {submitResult.expectedReply || "1영업일 안에 담당자가 연락드립니다"}
                 </p>
                 <a
                   href={`/inquiry/status?number=${encodeURIComponent(submitResult.inquiryNumber)}`}

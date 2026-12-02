@@ -17,7 +17,7 @@ export function Footer() {
             가장 안전하고 유익한 여행, 지금 준비하세요.
           </h3>
           <p className="text-text-gray mb-6 sm:mb-8 px-2 text-sm sm:text-base">
-            견적 요청을 남겨주시면 담당자가 24시간 내에 연락드립니다.
+            견적 요청을 남겨주시면 담당자가 1영업일 안에 연락드립니다.
           </p>
           <div className="flex flex-col items-center">
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4 w-full">

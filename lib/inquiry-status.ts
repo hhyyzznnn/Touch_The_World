@@ -40,7 +40,7 @@ export function getInquiryStatusMeta(status: string): {
       return {
         label: "접수됨",
         badgeClassName: "bg-amber-100 text-amber-800",
-        userGuide: "접수 완료. 영업일 기준 24시간 내에 연락드립니다.",
+        userGuide: "접수 완료. 1영업일 안에 담당자가 연락드립니다.",
       };
   }
 }

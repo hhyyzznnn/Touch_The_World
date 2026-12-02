@@ -324,7 +324,7 @@ export async function POST(request: NextRequest) {
         success: true,
         id: inquiry.id,
         inquiryNumber: formatInquiryNumber(inquiry.id),
-        expectedReply: "영업일 기준 24시간 이내 1차 회신",
+        expectedReply: "1영업일 안에 담당자가 연락드립니다",
       }
     );
   } catch (error) {
