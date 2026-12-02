@@ -76,6 +76,14 @@ export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
             )}
             {isAdmin && (
               <Link
+                href="/admin/form-fill"
+                className="text-gray-700 hover:text-brand-green-primary transition text-base"
+              >
+                서류 작성
+              </Link>
+            )}
+            {isAdmin && (
+              <Link
                 href="/admin/membership"
                 className="text-gray-700 hover:text-brand-green-primary transition text-base"
               >
@@ -197,6 +205,15 @@ export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
                   onClick={() => setIsMenuOpen(false)}
                 >
                   연락 시기
+                </Link>
+              )}
+              {isAdmin && (
+                <Link
+                  href="/admin/form-fill"
+                  className="text-gray-700 hover:text-brand-green-primary transition text-base py-2"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  서류 작성
                 </Link>
               )}
               {isAdmin && (

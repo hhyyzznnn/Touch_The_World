@@ -30,7 +30,7 @@ export default async function AdminLayout({
     redirect("/admin/login");
   }
 
-  const adminOnlyPrefixes = ["/admin/users", "/admin/inquiries"];
+  const adminOnlyPrefixes = ["/admin/users", "/admin/inquiries", "/admin/form-fill"];
   if (
     user.role === "editor" &&
     adminOnlyPrefixes.some(
