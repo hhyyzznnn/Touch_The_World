@@ -109,3 +109,13 @@ test("AI 답에서 없는 칸·그대로인 값·중복은 버린다", () => {
   assert.deepEqual(r.suggestions.map((s) => s.value), ["2027. 4. 14."]);
   assert.deepEqual(r.reviews.map((s) => s.reason), ["출발 시각 확인 필요"]);
 });
+
+test("AI 실패 중 비용이 나가기 전 실패만 사용 횟수를 돌려준다", async () => {
+  const { default: OpenAI } = await import("openai");
+  const { failedBeforeWork } = await import("@/lib/form-fill/ai");
+  assert.equal(failedBeforeWork(new Error("OPENAI_API_KEY가 설정되지 않았습니다.")), true);
+  assert.equal(failedBeforeWork(new OpenAI.AuthenticationError(401, undefined, "bad key", new Headers())), true);
+  assert.equal(failedBeforeWork(new OpenAI.InternalServerError(500, undefined, "boom", new Headers())), false);
+  assert.equal(failedBeforeWork(new OpenAI.APIConnectionTimeoutError()), false);
+  assert.equal(failedBeforeWork(new Error("AI 응답을 읽지 못했습니다. 다시 시도해 주세요.")), false);
+});

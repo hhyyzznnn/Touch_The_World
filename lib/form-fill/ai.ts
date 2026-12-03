@@ -99,6 +99,18 @@ export async function suggestValues(segments: Segment[], source: string): Promis
   return sanitize(completion.choices[0]?.message?.content ?? "", segments);
 }
 
+/**
+ * AI가 일을 하기 전에 실패해 비용이 나가지 않은 경우(키 없음, AI 서비스가 요청을 거절한 4xx)만 true.
+ * 시간 초과·5xx·응답 해석 실패는 이미 비용이 났을 수 있으므로 false — 사용 횟수를 돌려주지 않는다.
+ */
+export function failedBeforeWork(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (error.message.startsWith("OPENAI_API_KEY")) return true;
+  // openai 패키지가 두 경로(ESM·CJS)로 불리면 instanceof가 어긋나므로, 오류에 붙은 HTTP 상태로 판단한다
+  const status = (error as { status?: unknown }).status;
+  return typeof status === "number" && status >= 400 && status < 500;
+}
+
 /** AI 답에서 있는 칸·바뀌는 값만 남긴다 */
 export function sanitize(raw: string, segments: Segment[]): SuggestResult {
   let parsed: { suggestions?: unknown; reviews?: unknown };

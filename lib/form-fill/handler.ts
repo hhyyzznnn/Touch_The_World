@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { FormFileError, MAX_UPLOAD_BYTES, openForm } from "./document";
-import { suggestValues } from "./ai";
+import { failedBeforeWork, suggestValues } from "./ai";
 import { inquiryToSource } from "./source";
 
 const MAX_NOTES = 6000;
@@ -75,7 +75,8 @@ export async function handleFormFill(request: Request, options: FormFillOptions)
     try {
       result = await suggestValues(opened.segments, source);
     } catch (error) {
-      await reserved?.release();
+      // 비용이 나가기 전에 실패한 경우만 횟수를 돌려준다 (일부러 시간 초과를 일으켜 무제한으로 쓰는 것 방지)
+      if (failedBeforeWork(error)) await reserved?.release();
       throw error;
     }
     console.info("AI 서류 작성", { actor: options.actor, format: opened.format, segments: opened.segments.length, suggestions: result.suggestions.length, ms: Date.now() - started });
