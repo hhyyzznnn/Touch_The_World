@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/auth-user";
 import { ProfileForm } from "@/components/forms/ProfileForm";
+import { AccountDeleteSection } from "@/components/forms/AccountDeleteSection";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ export default async function ProfilePage() {
           </div>
           <ProfileForm user={user} />
         </div>
+        <AccountDeleteSection isStaff={user.role === "admin" || user.role === "editor"} />
       </div>
     </div>
   );

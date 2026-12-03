@@ -1,0 +1,24 @@
+name: 보유 기간 지난 개인정보 파기
+
+on:
+  schedule:
+    - cron: "0 18 1 * *" # 매월 2일 오전 3시 KST (1일 18:00 UTC)
+  workflow_dispatch: # 수동 실행 가능
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 파기 API 호출
+        run: |
+          response=$(curl -s -o /tmp/response.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/privacy-cleanup")
+
+          echo "HTTP 상태: $response"
+          cat /tmp/response.json
+
+          if [ "$response" != "200" ]; then
+            echo "API 호출 실패 (HTTP $response)"
+            exit 1
+          fi

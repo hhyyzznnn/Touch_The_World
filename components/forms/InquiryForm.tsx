@@ -47,6 +47,9 @@ export function InquiryForm({
   const toast = useToast();
   const [mode, setMode] = useState<InquiryMode>(initialMode);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitResult, setSubmitResult] = useState<{
@@ -157,6 +160,13 @@ export function InquiryForm({
   };
 
   const onSubmit = async (data: InquiryFormData) => {
+    if (!privacyConsent) {
+      // 폼 맨 위 오류는 긴 상세 문의에서 안 보이므로 동의 칸 바로 아래에 알리고 칸으로 이동한다
+      setConsentError(true);
+      consentRef.current?.focus();
+      consentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError(null);
     try {
@@ -391,6 +401,36 @@ export function InquiryForm({
               </>
             )}
 
+            <div>
+              <label className={`flex items-start gap-3 rounded-lg border p-3 text-sm text-text-dark ${consentError ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50"}`}>
+                <input
+                  ref={consentRef}
+                  type="checkbox"
+                  checked={privacyConsent}
+                  onChange={(e) => {
+                    setPrivacyConsent(e.target.checked);
+                    if (e.target.checked) setConsentError(false);
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-brand-green-primary"
+                  aria-required="true"
+                  aria-invalid={consentError}
+                  aria-describedby={consentError ? "consent-error" : undefined}
+                />
+                <span className="break-keep">
+                  (필수) 개인정보 수집·이용 동의
+                  <span className="mt-0.5 block text-xs leading-relaxed text-text-gray">
+                    수집 항목: 학교명, 담당자 이름·연락처·이메일, 직책·학교 주소·여행 조건(적은 경우) · 목적: 문의 답변, 일정·견적 안내 · 보유 기간: 상담 종료 후 3년 ·{" "}
+                    <Link href="/privacy" target="_blank" className="underline underline-offset-2">개인정보 처리방침</Link>
+                  </span>
+                </span>
+              </label>
+              {consentError && (
+                <p id="consent-error" className="mt-2 text-sm text-red-700">
+                  개인정보 수집·이용에 동의해 주세요.
+                </p>
+              )}
+            </div>
+
             <Button
               type="submit"
               size="lg"
@@ -399,10 +439,7 @@ export function InquiryForm({
             >
               {isSubmitting ? "제출 중..." : "문의하기"}
             </Button>
-            <p className="text-center text-xs text-text-gray break-keep">
-              적어 주신 정보는 문의 답변과 견적 안내에만 쓰며,{" "}
-              <Link href="/privacy" className="underline underline-offset-2">개인정보 처리방침</Link>에 따라 처리합니다.
-            </p>
+
           </form>
         </FormProvider>
       </div>

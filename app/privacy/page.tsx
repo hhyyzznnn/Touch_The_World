@@ -149,7 +149,7 @@ export default function PrivacyPage() {
             <Link href="/profile" className="text-brand-green-primary underline underline-offset-4">
               프로필
             </Link>
-            에서 직접 고칠 수 있고, 그 밖의 요청은 아래 연락처로 해 주시면 지체 없이 처리합니다. 만 14세 미만 아동의 개인정보는 받지 않습니다.
+            에서 직접 고치거나 회원 탈퇴를 할 수 있고, 그 밖의 요청은 아래 연락처로 해 주시면 지체 없이 처리합니다. 만 14세 미만 아동의 개인정보는 받지 않습니다.
           </p>
         </Section>
 

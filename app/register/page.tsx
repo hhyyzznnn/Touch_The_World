@@ -23,6 +23,7 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const router = useRouter();
@@ -48,6 +49,10 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!privacyConsent) {
+      setError("개인정보 수집·이용에 동의해 주세요.");
+      return;
+    }
     setIsLoading(true);
 
     // 휴대폰 인증 확인
@@ -355,6 +360,23 @@ export default function RegisterPage() {
             />
           )}
 
+          <label className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-text-dark">
+              <input
+                type="checkbox"
+                checked={privacyConsent}
+                onChange={(e) => setPrivacyConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand-green-primary"
+                aria-required="true"
+              />
+              <span className="break-keep">
+                (필수) 개인정보 수집·이용 동의
+                <span className="mt-0.5 block text-xs leading-relaxed text-text-gray">
+                  수집 항목: 아이디, 비밀번호, 이름, 이메일, 휴대전화번호, 학교(기관)명 · 목적: 회원 식별·로그인, 본인 확인, 문의 내역 확인 · 보유 기간: 회원 탈퇴 시까지 ·{" "}
+                  <Link href="/privacy" target="_blank" className="underline underline-offset-2">개인정보 처리방침</Link>
+                </span>
+              </span>
+            </label>
+
           <Button
             type="submit"
             size="lg"
@@ -370,9 +392,7 @@ export default function RegisterPage() {
               "회원가입"
             )}
           </Button>
-          <p className="text-center text-xs text-gray-600 break-keep">
-            회원가입하시면 <Link href="/privacy" className="underline underline-offset-2">개인정보 처리방침</Link>에 따라 정보를 처리합니다.
-          </p>
+
         </form>
 
         {/* 소셜 회원가입 */}
