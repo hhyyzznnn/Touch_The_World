@@ -370,6 +370,9 @@ export default function RegisterPage() {
               "회원가입"
             )}
           </Button>
+          <p className="text-center text-xs text-gray-600 break-keep">
+            회원가입하시면 <Link href="/privacy" className="underline underline-offset-2">개인정보 처리방침</Link>에 따라 정보를 처리합니다.
+          </p>
         </form>
 
         {/* 소셜 회원가입 */}

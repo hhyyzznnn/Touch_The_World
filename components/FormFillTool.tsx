@@ -55,11 +55,15 @@ interface Props {
   inquiries?: { id: string; label: string }[];
   /** 선생님용 공개판이면 "public" */
   audience?: "admin" | "public";
+  /** 선생님용: 오늘 남은 사용 횟수 */
+  remaining?: number;
 }
 
-export function FormFillTool({ inquiries = [], audience = "admin" }: Props) {
+export function FormFillTool({ inquiries = [], audience = "admin", remaining: initialRemaining }: Props) {
   const isPublic = audience === "public";
   const endpoint = isPublic ? "/api/form-fill" : "/api/admin/form-fill";
+  const [remaining, setRemaining] = useState<number | undefined>(initialRemaining);
+  const outOfUses = isPublic && remaining === 0;
   const [inquiryId, setInquiryId] = useState("");
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -126,6 +130,7 @@ export function FormFillTool({ inquiries = [], audience = "admin" }: Props) {
       body.set("notes", notes);
       const res = await fetch(endpoint, { method: "POST", body });
       const data = await res.json().catch(() => ({}));
+      if (typeof data.remaining === "number") setRemaining(data.remaining);
       if (!res.ok) throw new Error(data.error || "칸을 찾지 못했습니다.");
       const result = data as Analysis;
       setAnalysis(result);
@@ -258,7 +263,7 @@ export function FormFillTool({ inquiries = [], audience = "admin" }: Props) {
         </label>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button onClick={analyze} disabled={disabled} size="lg" className="w-full sm:w-auto rounded-lg">
+          <Button onClick={analyze} disabled={disabled || outOfUses} size="lg" className="w-full sm:w-auto rounded-lg">
             {busy === "analyze" ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -275,9 +280,13 @@ export function FormFillTool({ inquiries = [], audience = "admin" }: Props) {
               ? elapsed < 5
                 ? "서식에서 채울 칸을 찾고 있습니다."
                 : "칸마다 맞는 값을 고르고 있습니다. 한글 서식은 30초~1분 걸립니다."
-              : sourceChanged
+              : outOfUses
+                ? "오늘 사용 횟수를 모두 쓰셨습니다. 내일 다시 이용해 주세요. 받은 제안으로 문서 받기는 계속 할 수 있습니다."
+                : sourceChanged
                 ? `${isPublic ? "행사 내용" : "근거 자료"}이 바뀌었습니다. 다시 채우기를 누르면 새 내용으로 제안합니다.`
-                : null}
+                : isPublic && remaining !== undefined
+                  ? `오늘 ${remaining}번 더 채울 수 있습니다. (하루 5번)`
+                  : null}
           </p>
         </div>
         {error && errorAt === "analyze" && (

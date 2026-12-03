@@ -25,6 +25,8 @@ export interface FormFillOptions {
   allowInquiry: boolean;
   /** 사용량 기록용 */
   actor: string;
+  /** 선생님용: 하루 사용 횟수를 DB에 예약한다. 없으면 null(횟수 소진). release는 AI 실패 때 돌려주기 */
+  reserve?: () => Promise<{ remaining: number; release: () => Promise<void> } | null>;
 }
 
 export async function handleFormFill(request: Request, options: FormFillOptions): Promise<NextResponse> {
@@ -63,10 +65,21 @@ export async function handleFormFill(request: Request, options: FormFillOptions)
       if (!r.allowed) return rateLimitResponse(r);
     }
 
+    const reserved = options.reserve ? await options.reserve() : undefined;
+    if (reserved === null) {
+      return NextResponse.json({ error: "오늘 사용 횟수(5번)를 모두 쓰셨습니다. 내일 다시 이용해 주세요.", remaining: 0 }, { status: 429 });
+    }
+
     const started = Date.now();
-    const result = await suggestValues(opened.segments, source);
+    let result;
+    try {
+      result = await suggestValues(opened.segments, source);
+    } catch (error) {
+      await reserved?.release();
+      throw error;
+    }
     console.info("AI 서류 작성", { actor: options.actor, format: opened.format, segments: opened.segments.length, suggestions: result.suggestions.length, ms: Date.now() - started });
-    return NextResponse.json({ format: opened.format, segments: opened.segments, ...result });
+    return NextResponse.json({ format: opened.format, segments: opened.segments, ...result, remaining: reserved?.remaining });
   } catch (error) {
     if (error instanceof FormFileError) return NextResponse.json({ error: error.message }, { status: 422 });
     console.error("AI 서류 작성 실패:", error);

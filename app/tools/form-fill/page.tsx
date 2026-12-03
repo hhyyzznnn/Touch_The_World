@@ -4,6 +4,7 @@ import { FileText, ShieldCheck, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth-user";
 import { BRAND_KEYWORDS, mergeKeywords } from "@/lib/seo";
 import { FormFillTool } from "@/components/FormFillTool";
+import { FORM_FILL_DAILY_LIMIT, usedToday } from "@/lib/form-fill/usage";
 
 /**
  * AI 서류 작성 — 선생님용 공개판(베타, 2026-12-03).
@@ -32,6 +33,7 @@ const STEPS = [
 
 export default async function FormFillPublicPage() {
   const user = await getCurrentUser();
+  const remaining = user ? Math.max(0, FORM_FILL_DAILY_LIMIT - (await usedToday(user.id).catch(() => 0))) : undefined;
   const next = encodeURIComponent("/tools/form-fill");
 
   return (
@@ -61,11 +63,11 @@ export default async function FormFillPublicPage() {
         </ol>
 
         {user ? (
-          <FormFillTool audience="public" />
+          <FormFillTool audience="public" remaining={remaining} />
         ) : (
           <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6 text-center">
             <p className="text-lg font-bold text-text-dark">로그인 후 바로 쓸 수 있습니다</p>
-            <p className="mt-1 text-sm text-text-gray break-keep">베타 기간에는 회원 한 분당 하루 10번까지 채울 수 있습니다.</p>
+            <p className="mt-1 text-sm text-text-gray break-keep">회원가입·로그인한 선생님만 쓸 수 있습니다. 베타 기간에는 하루 {FORM_FILL_DAILY_LIMIT}번까지 채울 수 있습니다.</p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
               <Link
                 href={`/login?next=${next}`}
@@ -90,6 +92,13 @@ export default async function FormFillPublicPage() {
             <li>&lsquo;항목: 내용&rsquo; 줄과 표의 칸을 채웁니다. 목적·방침 같은 긴 문장은 새로 쓰지 않습니다.</li>
             <li>올리신 파일과 적으신 내용은 AI 처리(OpenAI)에만 쓰이고 저장하지 않습니다. 학생 이름·연락처 같은 개인정보는 넣지 말아 주세요.</li>
             <li>AI 제안은 틀릴 수 있습니다. 결재 전에 꼭 한 번 더 확인해 주세요.</li>
+            <li>
+              자세한 내용은{" "}
+              <Link href="/privacy" className="text-brand-green-primary underline underline-offset-4">
+                개인정보 처리방침
+              </Link>
+              을 확인해 주세요.
+            </li>
           </ul>
         </section>
       </div>

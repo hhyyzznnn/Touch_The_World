@@ -105,6 +105,7 @@ export function Footer() {
           <Link href="/guides/trip-cost" className="hover:text-brand-green transition-colors">수학여행 비용</Link>
           <Link href="/tools/form-fill" className="hover:text-brand-green transition-colors">AI 서류 작성</Link>
           <Link href="/inquiry" className="hover:text-brand-green transition-colors">문의하기</Link>
+          <Link href="/privacy" className="font-semibold text-text-dark hover:text-brand-green transition-colors">개인정보 처리방침</Link>
         </div>
 
         {/* Copyright */}

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState, useRef, useEffect, type FocusEvent } from "react";
 import { FormProvider, useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -397,6 +399,10 @@ export function InquiryForm({
             >
               {isSubmitting ? "제출 중..." : "문의하기"}
             </Button>
+            <p className="text-center text-xs text-text-gray break-keep">
+              적어 주신 정보는 문의 답변과 견적 안내에만 쓰며,{" "}
+              <Link href="/privacy" className="underline underline-offset-2">개인정보 처리방침</Link>에 따라 처리합니다.
+            </p>
           </form>
         </FormProvider>
       </div>

@@ -312,6 +312,7 @@ model User {
   consultingLogs          ConsultingLog[]
   adminReadNotifications AdminReadNotification[]
   calendarEntries         CalendarEntry[]
+  formFillUsages          FormFillUsage[]
 
   @@index([username])
   @@index([email])
@@ -564,4 +565,14 @@ model MembershipMember {
 
   @@index([tier])
   @@index([createdAt])
+}
+
+/// AI 서류 작성(선생님용) 사용 기록 — 하루 사용 횟수 제한용 (2026-12-03). 파일·내용은 저장하지 않는다
+model FormFillUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
