@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileText, Loader2, Upload } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 interface Segment {
@@ -49,7 +50,16 @@ function Step({ n, title, children, hint }: { n: number; title: string; hint?: s
   );
 }
 
-export function FormFillTool({ inquiries }: { inquiries: { id: string; label: string }[] }) {
+interface Props {
+  /** 관리자 화면에서만: 근거로 고를 수 있는 문의 목록 */
+  inquiries?: { id: string; label: string }[];
+  /** 선생님용 공개판이면 "public" */
+  audience?: "admin" | "public";
+}
+
+export function FormFillTool({ inquiries = [], audience = "admin" }: Props) {
+  const isPublic = audience === "public";
+  const endpoint = isPublic ? "/api/form-fill" : "/api/admin/form-fill";
   const [inquiryId, setInquiryId] = useState("");
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -102,7 +112,7 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
   }
 
   async function analyze() {
-    if (!inquiryId && !notes.trim()) return setError("문의를 고르거나 상담 내용을 적어 주세요.");
+    if (!inquiryId && !notes.trim()) return setError(isPublic ? "행사 내용을 적어 주세요." : "문의를 고르거나 상담 내용을 적어 주세요.");
     if (!file) return setError("서식 파일을 올려 주세요.");
     setError("");
     setDone("");
@@ -114,7 +124,7 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
       body.set("file", file);
       body.set("inquiryId", inquiryId);
       body.set("notes", notes);
-      const res = await fetch("/api/admin/form-fill", { method: "POST", body });
+      const res = await fetch(endpoint, { method: "POST", body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "칸을 찾지 못했습니다.");
       const result = data as Analysis;
@@ -144,7 +154,7 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
       body.set("action", "fill");
       body.set("file", file);
       body.set("values", JSON.stringify(values));
-      const res = await fetch("/api/admin/form-fill", { method: "POST", body });
+      const res = await fetch(endpoint, { method: "POST", body });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "문서를 만들지 못했습니다.");
       const blob = await res.blob();
       const name = `${file.name.replace(ACCEPT, "")}_작성.${analysis.format}`;
@@ -165,7 +175,16 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
 
   return (
     <div className="mt-6 space-y-6">
-      <Step n={1} title="근거 자료" hint="고른 문의와 메모에 있는 내용만 서식에 넣습니다. 없는 내용은 지어내지 않습니다.">
+      <Step
+        n={1}
+        title={isPublic ? "행사 내용" : "근거 자료"}
+        hint={
+          isPublic
+            ? "적어 주신 내용만 서식에 넣고, 없는 내용은 지어내지 않습니다. 학생 이름·연락처 같은 개인정보는 적지 마세요."
+            : "고른 문의와 메모에 있는 내용만 서식에 넣습니다. 없는 내용은 지어내지 않습니다."
+        }
+      >
+        {!isPublic && (
         <label className="block text-sm">
           <span className="font-medium text-text-dark">문의</span>
           <select value={inquiryId} onChange={(e) => setInquiryId(e.target.value)} disabled={disabled} className={`mt-1 h-11 ${INPUT}`}>
@@ -177,16 +196,17 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
             ))}
           </select>
         </label>
+        )}
         <label className="block text-sm">
-          <span className="font-medium text-text-dark">상담 내용·메모</span>
-          <span className="ml-1 text-text-gray">문의에 없는 일정·인원·담당자 등</span>
+          <span className="font-medium text-text-dark">{isPublic ? "일정·인원·숙소·담당 등" : "상담 내용·메모"}</span>
+          {!isPublic && <span className="ml-1 text-text-gray">문의에 없는 일정·인원·담당자 등</span>}
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             disabled={disabled}
             rows={6}
             maxLength={6000}
-            placeholder={"예)\n- 기간: 2027. 4. 14.(수) ~ 4. 16.(금) 2박 3일\n- 대상: 2학년 5개 학급 134명, 인솔교사 8명\n- 숙소: 제주 ○○리조트"}
+            placeholder={"예)\n- 기간: 2027. 4. 14.(수) ~ 4. 16.(금) 2박 3일\n- 대상: 2학년 5개 학급 134명, 인솔교사 8명\n- 숙소: 제주 ○○리조트\n- 교직원 사전 안전교육: 4. 7.(수) 15:00 회의실"}
             className={`mt-1 py-2 leading-relaxed ${INPUT}`}
           />
         </label>
@@ -256,7 +276,7 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
                 ? "서식에서 채울 칸을 찾고 있습니다."
                 : "칸마다 맞는 값을 고르고 있습니다. 한글 서식은 30초~1분 걸립니다."
               : sourceChanged
-                ? "근거 자료가 바뀌었습니다. 다시 채우기를 누르면 새 자료로 제안합니다."
+                ? `${isPublic ? "행사 내용" : "근거 자료"}이 바뀌었습니다. 다시 채우기를 누르면 새 내용으로 제안합니다.`
                 : null}
           </p>
         </div>
@@ -272,13 +292,13 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
           <Step
             n={3}
             title={`확인 — ${analysis.suggestions.length}칸 제안`}
-            hint={`서식에서 찾은 칸 ${analysis.segments.length}개 중 자료로 채울 수 있는 칸입니다. 값을 고치거나 체크를 풀면 그대로 반영됩니다.`}
+            hint={`서식에서 찾은 칸 ${analysis.segments.length}개 중 적어 주신 내용으로 채울 수 있는 칸입니다. 값을 고치거나 체크를 풀면 그대로 반영됩니다.`}
           >
             {reviewSegments.length > 0 && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="flex items-center gap-2 font-medium text-amber-900">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-                  직접 확인할 칸 {reviewSegments.length}개 — 자료에 바꿀 값이 없어 그대로 두었습니다
+                  직접 확인할 칸 {reviewSegments.length}개 — 바꿀 내용이 없어 그대로 두었습니다
                 </p>
                 <ul className="mt-2 space-y-1.5 text-sm text-amber-900">
                   {(showAllReviews ? reviewSegments : reviewSegments.slice(0, 3)).map(({ r, s }) => (
@@ -352,7 +372,7 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
                 </ul>
               </>
             ) : (
-              <p className="text-sm text-text-gray">자료로 채울 수 있는 칸을 찾지 못했습니다. 메모에 일정·인원·담당자 등을 더 적고 다시 채워 보세요.</p>
+              <p className="text-sm text-text-gray">채울 수 있는 칸을 찾지 못했습니다. 일정·인원·담당 등을 더 적고 다시 채워 보세요.</p>
             )}
 
             {others.length > 0 && (
@@ -382,7 +402,7 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
             )}
           </Step>
 
-          <Step n={4} title="문서 받기" hint="체크한 칸만 바꾸고, 글꼴·표·나머지 내용은 원본 그대로 둡니다. 파일은 서버에 저장하지 않습니다.">
+          <Step n={4} title="문서 받기" hint={`체크한 칸만 바꾸고, 글꼴·표·나머지 내용은 원본 그대로 둡니다. ${isPublic ? "올리신 파일과 내용은 저장하지 않습니다." : "파일은 서버에 저장하지 않습니다."}`}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button onClick={fill} disabled={disabled || checkedCount === 0} size="lg" className="w-full sm:w-auto rounded-lg">
                 {busy === "fill" ? (
@@ -401,6 +421,15 @@ export function FormFillTool({ inquiries }: { inquiries: { id: string; label: st
                 </p>
               )}
             </div>
+            {done && isPublic && (
+              <p className="text-sm text-text-dark break-keep">
+                수학여행·체험학습 일정과 견적이 필요하시면{" "}
+                <Link href="/inquiry?from=form_fill" className="font-medium text-brand-green-primary underline underline-offset-4">
+                  터치더월드에 문의해 주세요
+                </Link>
+                .
+              </p>
+            )}
             {error && errorAt === "fill" && (
               <p role="alert" className="text-sm text-red-700 break-keep">
                 {error}

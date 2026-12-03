@@ -101,6 +101,12 @@ export function Header() {
               회사 소식
             </Link>
             <Link
+              href="/tools/form-fill"
+              className="text-text-dark hover:text-brand-green hover:underline underline-offset-4 decoration-2 transition"
+            >
+              AI 서류 작성
+            </Link>
+            <Link
               href="/membership?from=header_menu"
               className="text-text-dark hover:text-brand-green hover:underline underline-offset-4 decoration-2 transition"
             >
@@ -240,6 +246,13 @@ export function Header() {
                 className="px-4 py-3 text-text-dark hover:text-brand-green hover:bg-gray-50 rounded-lg transition font-medium"
               >
                 회사 소식
+              </Link>
+              <Link
+                href="/tools/form-fill"
+                onClick={closeMenu}
+                className="px-4 py-3 text-text-dark hover:text-brand-green hover:bg-gray-50 rounded-lg transition font-medium"
+              >
+                AI 서류 작성 <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs text-brand-green-primary">베타</span>
               </Link>
               <Link
                 href="/membership?from=header_menu"

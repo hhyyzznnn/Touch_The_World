@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { FormFillTool } from "@/components/admin/FormFillTool";
+import { FormFillTool } from "@/components/FormFillTool";
 
 export const dynamic = "force-dynamic";
 

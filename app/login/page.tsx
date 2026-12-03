@@ -43,7 +43,9 @@ function LoginForm() {
         if (data?.user?.role === "admin" || data?.user?.role === "editor" || data?.redirect === "/admin") {
           window.location.href = "/admin";
         } else {
-          window.location.href = "/";
+          // 로그인이 필요한 페이지에서 왔으면 그 페이지로 돌려보낸다 (같은 사이트 경로만)
+          const next = searchParams?.get("next") ?? "";
+          window.location.href = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
         }
       } else {
         if (data.requiresVerification && data.verificationEmail) {
