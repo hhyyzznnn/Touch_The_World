@@ -225,7 +225,8 @@ function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/")) return "/";
   try {
     const url = new URL(next, window.location.origin);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+    // 경로만 넘기면 "/.//evil" 같은 값이 "//evil"(외부 주소)로 다시 읽히므로, 확인한 전체 주소를 쓴다
+    return url.origin === window.location.origin ? url.href : "/";
   } catch {
     return "/";
   }
