@@ -14,9 +14,8 @@ export default async function FormFillPage() {
   return (
     <div className="max-w-5xl">
       <h1 className="text-2xl sm:text-3xl font-bold">AI 서류 작성</h1>
-      <p className="mt-2 text-sm text-gray-600 break-keep">
-        학교에서 받은 서식(HWPX·DOCX)을 올리면, 문의·상담 내용을 근거로 채울 칸과 값을 제안합니다. 값을 확인·수정한 뒤 문서를 만드세요.
-        한글 파일(.hwp)은 한글에서 &lsquo;다른 이름으로 저장 → HWPX&rsquo;로 바꿔 올려 주세요.
+      <p className="mt-2 text-sm text-text-gray break-keep">
+        학교에서 받은 서식에 문의·상담 내용을 채워 초안을 만듭니다. AI가 칸마다 값과 근거를 제안하면, 확인·수정한 뒤 문서로 받으세요. (베타)
       </p>
       <FormFillTool
         inquiries={inquiries.map((i) => ({
