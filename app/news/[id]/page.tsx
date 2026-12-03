@@ -58,6 +58,7 @@ const CATEGORY_SCHOOL_LEVEL_MAP: Record<string, string> = {
 
 function buildInquiryUrl(
   news: {
+    id: string;
     title: string;
     categories: string[];
     hashtags: string[];
@@ -67,6 +68,8 @@ function buildInquiryUrl(
   const params = new URLSearchParams();
   // 본문 일정표에서 고른 줄이 있으면 "글 제목 — 고른 일정"으로 문의서에 들어간다
   params.set("programRef", option ? `${stripBrandFromTitle(news.title)} — ${option}` : news.title);
+  // 문의서의 '참고 프로그램' 표시를 눌러 보던 글로 돌아갈 수 있게 글 번호도 넘긴다
+  params.set("programId", news.id);
 
   // 해시태그에서 목적지 추출 (첫 번째 매칭)
   for (const tag of news.hashtags) {

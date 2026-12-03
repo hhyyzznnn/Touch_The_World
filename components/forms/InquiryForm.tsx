@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { useToast } from "@/components/ui/toast";
 import { inquirySchema, type InquiryFormData } from "@/lib/inquiry-schema";
-import { CheckCircle2, Bookmark, History, X } from "lucide-react";
+import { CheckCircle2, Bookmark, ExternalLink, History, X } from "lucide-react";
 import { trackEvent, trackLeaveEvent, clarityTag, GA_EVENTS } from "@/lib/gtag";
 import { classifyTouch } from "@/lib/attribution";
 import { readAttribution } from "@/components/tracking/AttributionCapture";
@@ -28,6 +28,8 @@ import { formatPhoneNumber, type InquiryMode } from "./inquiry/shared";
 
 interface InquiryPresets {
   programRef?: string;
+  /** 참고 프로그램 글 주소 — 서버가 실제로 있는 글인지 확인한 경우에만 들어온다 */
+  programHref?: string;
   destination?: string;
   schoolLevel?: string;
   purpose?: string;
@@ -330,19 +332,44 @@ export function InquiryForm({
         )}
 
         {/* 참고 프로그램 배너 */}
-        {presets?.programRef && (
-          <div className="mb-6 flex items-start gap-3 rounded-xl border border-brand-green-primary/25 bg-brand-green-primary/10 px-4 py-3.5">
-            <Bookmark className="mt-0.5 w-4 h-4 text-brand-green-primary flex-shrink-0" />
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-green-primary">
-                참고 프로그램
-              </p>
-              <p className="mt-0.5 text-sm font-medium text-text-dark leading-snug">
-                {presets.programRef}
-              </p>
-            </div>
-          </div>
-        )}
+        {/* Clarity 기록상 이 표시를 눌러 보던 글로 돌아가려는 클릭이 반복돼(2026-11-26 등) 글 링크로 만든다.
+            쓰던 내용이 남도록 새 탭으로 연다 */}
+        {presets?.programRef && (() => {
+          const body = (
+            <>
+              <Bookmark className="mt-0.5 w-4 h-4 text-brand-green-primary flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-green-primary">
+                  참고 프로그램
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-text-dark leading-snug">
+                  {presets.programRef}
+                </p>
+              </div>
+              {presets.programHref && (
+                <span className="mt-0.5 flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-brand-green-primary">
+                  다시 보기
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                </span>
+              )}
+            </>
+          );
+          const box = "mb-6 flex items-start gap-3 rounded-xl border border-brand-green-primary/25 bg-brand-green-primary/10 px-4 py-3.5";
+          return presets.programHref ? (
+            <a
+              href={presets.programHref}
+              target="_blank"
+              rel="noopener"
+              onClick={() => trackEvent("inquiry_program_ref_click", { inquiry_mode: mode })}
+              className={`${box} transition-colors hover:bg-brand-green-primary/15`}
+              aria-label={`참고 프로그램 '${presets.programRef}' 글 새 창에서 다시 보기`}
+            >
+              {body}
+            </a>
+          ) : (
+            <div className={box}>{body}</div>
+          );
+        })()}
 
         {/* 모드 탭 */}
         <div id="inquiry-form-start" className="mb-8 scroll-mt-24">

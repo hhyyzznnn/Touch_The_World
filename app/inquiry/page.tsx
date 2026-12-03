@@ -3,10 +3,12 @@ import { InquiryForm } from "@/components/forms/InquiryForm";
 import { getKakaoChannelUrl } from "@/lib/contact";
 import { getCostTable } from "@/lib/trip-cost-data";
 import { getSiteUrl } from "@/lib/site-url";
+import { prisma } from "@/lib/prisma";
 
 type InquirySearchParams = {
   type?: string;
   programRef?: string;
+  programId?: string;
   destination?: string;
   schoolLevel?: string;
   purpose?: string;
@@ -46,10 +48,15 @@ export default async function InquiryPage({
 }: {
   searchParams: Promise<InquirySearchParams>;
 }) {
-  const { type, programRef, destination, schoolLevel, purpose } = await searchParams;
+  const { type, programRef, programId, destination, schoolLevel, purpose } = await searchParams;
   const initialMode = type === "detailed" ? "detailed" : "quick";
+  // 실제로 있는 글일 때만 '참고 프로그램'을 그 글로 가는 링크로 만든다 (주소에 아무 값이나 넣어 다른 곳으로 보내지 못하게)
+  const programNews = programRef && programId
+    ? await prisma.companyNews.findUnique({ where: { id: programId }, select: { id: true } }).catch(() => null)
+    : null;
+  const programHref = programNews ? `/news/${encodeURIComponent(programNews.id)}` : undefined;
   const presets = programRef || destination || schoolLevel || purpose
-    ? { programRef, destination, schoolLevel, purpose }
+    ? { programRef, programHref, destination, schoolLevel, purpose }
     : undefined;
   const costTable = await getCostTable().catch(() => null);
   const siteUrl = getSiteUrl();
