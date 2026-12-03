@@ -44,8 +44,7 @@ function LoginForm() {
           window.location.href = "/admin";
         } else {
           // 로그인이 필요한 페이지에서 왔으면 그 페이지로 돌려보낸다 (같은 사이트 경로만)
-          const next = searchParams?.get("next") ?? "";
-          window.location.href = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
+          window.location.href = safeNext(searchParams?.get("next"));
         }
       } else {
         if (data.requiresVerification && data.verificationEmail) {
@@ -219,4 +218,15 @@ export default function LoginPage() {
       <LoginForm />
     </Suspense>
   );
+}
+
+/** 로그인 후 돌아갈 주소. 주소를 해석해 같은 사이트일 때만 쓴다(탭·역슬래시로 외부로 빠지는 것 방지) */
+function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/")) return "/";
+  try {
+    const url = new URL(next, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+  } catch {
+    return "/";
+  }
 }
