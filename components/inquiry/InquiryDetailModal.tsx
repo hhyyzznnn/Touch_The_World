@@ -228,6 +228,8 @@ export function InquiryDetailModal({
             </div>
           )}
 
+          {inquiry.consultingLogId && <ConsultingConversation inquiryId={inquiry.id} />}
+
           <div>
             <label className="text-sm font-medium text-gray-500">기타 문의 내용</label>
             <div className="mt-1 p-4 bg-gray-50 rounded-md min-h-[80px]">
@@ -243,6 +245,50 @@ export function InquiryDetailModal({
             닫기
           </Button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** AI 상담 대화 원문 — 자동 요약이 놓친 지역·학년 등을 연락 전에 확인하도록 (2026-12-04) */
+function ConsultingConversation({ inquiryId }: { inquiryId: string }) {
+  const [state, setState] = useState<
+    { status: "loading" } | { status: "error" } | { status: "done"; messages: { role: "user" | "assistant"; content: string }[] }
+  >({ status: "loading" });
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/admin/inquiries/${inquiryId}/conversation`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => alive && setState({ status: "done", messages: d.messages ?? [] }))
+      .catch(() => alive && setState({ status: "error" }));
+    return () => {
+      alive = false;
+    };
+  }, [inquiryId]);
+
+  return (
+    <div>
+      <label className="text-sm font-medium text-gray-500">AI 상담 대화</label>
+      <div className="mt-1 max-h-96 space-y-2 overflow-y-auto rounded-md bg-gray-50 p-4">
+        {state.status === "loading" && <p className="text-sm text-gray-500">불러오는 중…</p>}
+        {state.status === "error" && <p className="text-sm text-red-700">대화를 불러오지 못했습니다.</p>}
+        {state.status === "done" && state.messages.length === 0 && <p className="text-sm text-gray-500">저장된 대화가 없습니다.</p>}
+        {state.status === "done" &&
+          state.messages.map((m, i) => (
+            <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+              <div
+                className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap break-keep ${
+                  m.role === "user" ? "bg-brand-green-primary text-white" : "border border-gray-200 bg-white text-gray-900"
+                }`}
+              >
+                <span className={`mb-0.5 block text-xs font-medium ${m.role === "user" ? "text-white/80" : "text-gray-500"}`}>
+                  {m.role === "user" ? "선생님" : "AI 상담"}
+                </span>
+                {m.content}
+              </div>
+            </div>
+          ))}
       </div>
     </div>
   );

@@ -87,12 +87,26 @@ function buildAiInquirySummary(log: {
   ].join("\n");
 }
 
+/** 대화에서 선생님이 직접 쓴 말 — 자동 요약이 지역(시·군)·학년 등을 놓쳐도 원문이 남도록 (2026-12-04, 전주·고1~3 누락 사례) */
+function userLines(conversation: unknown): string[] {
+  if (!Array.isArray(conversation)) return [];
+  return conversation
+    .filter((m): m is { role: string; content: string } => !!m && typeof m === "object" && (m as { role?: unknown }).role === "user" && typeof (m as { content?: unknown }).content === "string")
+    .map((m) => m.content.trim())
+    .filter(Boolean);
+}
+
 function buildInquiryMessage(log: {
   summary: string | null;
   region: string | null;
   specialRequests: string | null;
+  conversation?: unknown;
 }): string {
   const parts: string[] = ["AI 상담 자동 문의로 생성되었습니다."];
+  const said = userLines(log.conversation);
+  if (said.length) {
+    parts.push(`[선생님이 남긴 말]\n${said.map((l) => `- ${l}`).join("\n")}`);
+  }
 
   if (hasText(log.summary)) {
     parts.push(`[상담 요약]\n${log.summary.trim()}`);
@@ -134,6 +148,7 @@ export async function maybeCreateInquiryFromConsultingLog(
         specialRequests: true,
         estimatedBudget: true,
         summary: true,
+        conversation: true,
         convertedToInquiry: true,
         user: {
           select: {
@@ -222,6 +237,7 @@ export async function maybeCreateInquiryFromConsultingLog(
       summary: log.summary,
       region: log.region,
       specialRequests: log.specialRequests,
+      conversation: log.conversation,
     });
 
     const inquiryBudget = toInquiryBudget(log.estimatedBudget);

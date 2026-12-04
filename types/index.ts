@@ -37,6 +37,7 @@ export interface Inquiry {
   createdAt: Date;
   updatedAt: Date;
   archivedAt?: Date | null; // 보관함으로 옮긴 시각 (null이면 목록에 보임)
+  consultingLogId?: string | null; // AI 상담에서 자동 접수된 문의면 그 상담 기록
 }
 
 // User Stats 타입
